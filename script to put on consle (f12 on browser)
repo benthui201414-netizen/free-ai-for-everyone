@@ -1,0 +1,75 @@
+(() => {
+  const KEY = "sk-qcGy96MAFKg5OStQe6z7xk1iXQ9EcSSYnslfiTav3jiQXVlM";
+  const URL = "https://crowllm.com/v1/chat/completions";
+  const MODEL = "nemotron-3.5-super-vl:free";
+
+  document.getElementById("aiw")?.remove();
+  document.getElementById("aib")?.remove();
+
+  const w = document.createElement("div");
+  w.id = "aiw";
+  w.style.cssText = "position:fixed;right:16px;bottom:16px;width:340px;background:#14161f;color:#f3f4f6;border:1px solid #2d3348;border-radius:10px;z-index:2147483647;font:13px system-ui;box-shadow:0 8px 24px #0008";
+  w.innerHTML = `<div id="hd" style="padding:8px 10px;background:#1d2230;cursor:move;display:flex;justify-content:space-between;align-items:center;gap:8px;border-radius:10px 10px 0 0"><b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">🤖 AI ben đẹp trai</b><div style="display:flex;align-items:center;gap:6px;margin-left:auto;flex-shrink:0"><button id="gb" style="font-size:11px;cursor:pointer;padding:2px 6px">Lấy chữ trên màn hình</button><button id="mn" title="Ẩn" style="background:0;color:#d1d5db;border:0;cursor:pointer;font-size:14px;line-height:1;padding:0 3px">—</button><button id="cl" title="Tắt" style="background:0;color:#9ca3af;border:0;cursor:pointer;font-size:15px;line-height:1;padding:0 2px">✕</button></div></div><div id="bd"><div id="ms" style="max-height:240px;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:6px"></div><div id="pv" style="display:none;padding:4px 8px;background:#1a1e2e;border-top:1px solid #2d3348;font-size:11px;color:#93c5fd;justify-content:space-between;align-items:center"><span id="fn" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span><button id="rm" style="background:0;border:0;color:#f87171;cursor:pointer;font-weight:bold">×</button></div><div style="padding:8px;display:flex;gap:6px;border-top:1px solid #2d3348;align-items:stretch"><input id="fl" type="file" accept="image/*,.txt,.md,.csv,.json,.js,.py,.html,.css,.xml,.log" style="display:none"><button id="at" title="Đính kèm ảnh hoặc tệp" style="background:#262c3f;color:#fff;border:1px solid #2d3348;border-radius:6px;padding:0 8px;cursor:pointer;font-size:15px">📎</button><textarea id="ip" rows="2" placeholder="Hỏi..." style="flex:1;background:#0f1118;color:#fff;border:1px solid #2d3348;border-radius:6px;padding:5px;font-size:12px;resize:none"></textarea><button id="sd" style="background:#16a34a;color:#fff;border:0;border-radius:6px;padding:0 10px;cursor:pointer">Gửi</button></div></div>`;
+
+  const b = document.createElement("button");
+  b.id = "aib";
+  b.textContent = "🤖";
+  b.title = "Hiện AI ben đẹp trai";
+  b.style.cssText = "display:none;position:fixed;right:16px;bottom:16px;width:44px;height:44px;border-radius:50%;background:#1d2230;color:#fff;border:1px solid #2d3348;z-index:2147483647;font-size:20px;cursor:pointer;box-shadow:0 8px 24px #0008";
+
+  document.body.append(w, b);
+
+  const ms = w.querySelector("#ms"), ip = w.querySelector("#ip"), hd = w.querySelector("#hd"), bd = w.querySelector("#bd"), fl = w.querySelector("#fl"), pv = w.querySelector("#pv"), fn = w.querySelector("#fn");
+  const add = (t, u) => { const d = document.createElement("div"); d.textContent = t; d.style.cssText = `padding:6px 8px;border-radius:6px;white-space:pre-wrap;word-break:break-word;background:${u ? "#15803d" : "#1f2536"}`; ms.append(d); ms.scrollTop = ms.scrollHeight; return d; };
+
+  let att = null, dx = 0, dy = 0, drag = 0;
+  const clearAtt = () => { att = null; fl.value = ""; pv.style.display = "none"; };
+
+  hd.onmousedown = e => { if (e.target.tagName !== "BUTTON") { drag = 1; dx = e.clientX - w.offsetLeft; dy = e.clientY - w.offsetTop; } };
+  onmousemove = e => { if (drag) { w.style.left = e.clientX - dx + "px"; w.style.top = e.clientY - dy + "px"; w.style.right = w.style.bottom = "auto"; } };
+  onmouseup = () => drag = 0;
+
+  w.querySelector("#mn").onclick = () => { w.style.display = "none"; b.style.display = "block"; };
+  b.onclick = () => { w.style.display = "block"; b.style.display = "none"; };
+  w.querySelector("#cl").onclick = () => { w.remove(); b.remove(); };
+  w.querySelector("#rm").onclick = clearAtt;
+  w.querySelector("#at").onclick = () => fl.click();
+  w.querySelector("#gb").onclick = () => { ip.value = "Trả lời ngắn gọn dựa trên nội dung trang:\n" + document.body.innerText.replace(/\s+/g, " ").slice(0, 3500); ip.focus(); };
+
+  fl.onchange = () => {
+    const f = fl.files[0]; if (!f) return;
+    const rd = new FileReader();
+    if (f.type.startsWith("image/")) {
+      rd.onload = () => { att = { type: "img", name: f.name, data: rd.result }; fn.textContent = "🖼️ " + f.name; pv.style.display = "flex"; };
+      rd.readAsDataURL(f);
+    } else {
+      rd.onload = () => { att = { type: "txt", name: f.name, data: String(rd.result).slice(0, 8000) }; fn.textContent = "📄 " + f.name; pv.style.display = "flex"; };
+      rd.readAsText(f);
+    }
+  };
+
+  async function send() {
+    const q = ip.value.trim(); if (!q && !att) return;
+    const cur = att;
+    add((cur ? `[Đính kèm: ${cur.name}]\n` : "") + (q.length > 150 ? q.slice(0, 150) + "..." : q || "Phân tích tệp đính kèm"), 1);
+    ip.value = ""; clearAtt();
+    const ld = add("⏳...");
+
+    let content = q || "Hãy phân tích nội dung đính kèm này.";
+    if (cur?.type === "img") {
+      content = [{ type: "text", text: content }, { type: "image_url", image_url: { url: cur.data } }];
+    } else if (cur?.type === "txt") {
+      content = `${content}\n\n--- Nội dung tệp (${cur.name}) ---\n${cur.data}`;
+    }
+
+    try {
+      const r = await fetch(URL, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${KEY}` }, body: JSON.stringify({ model: MODEL, messages: [{ role: "user", content }] }) });
+      const d = await r.json();
+      ld.textContent = d?.choices?.[0]?.message?.content || d?.error?.message || "Không có phản hồi";
+    } catch (e) { ld.textContent = "❌ " + e.message; }
+  }
+
+  w.querySelector("#sd").onclick = send;
+  ip.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } };
+})();
+
